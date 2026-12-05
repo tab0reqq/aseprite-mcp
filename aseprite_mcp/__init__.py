@@ -1,5 +1,7 @@
 """Aseprite MCP - Model Context Protocol implementation for Aseprite."""
 
+import functools
+
 from mcp.server.fastmcp import FastMCP
 
 
@@ -40,6 +42,32 @@ and change shape on every frame in the air. Call animation_workflow_guide before
 """
 
 mcp = FastMCP("aseprite", instructions=INSTRUCTIONS)
+
+
+def _guarded_tool(register):
+    """Make @mcp.tool() check every path argument against ASEPRITE_ALLOWED_DIRS.
+
+    Wrapping the decorator itself, rather than each tool, means no tool can be
+    registered without the check. The guarded function is also what the tool
+    module exposes, so direct calls (tests) go through the same check.
+    """
+    from .core.paths import guard_paths
+
+    @functools.wraps(register)
+    def tool(*args, **kwargs):
+        decorator = register(*args, **kwargs)
+
+        def apply(fn):
+            guarded = guard_paths(fn)
+            decorator(guarded)
+            return guarded
+
+        return apply
+
+    return tool
+
+
+mcp.tool = _guarded_tool(mcp.tool)
 
 __version__ = "0.1.0"
 __author__ = "Divyansh Singh"

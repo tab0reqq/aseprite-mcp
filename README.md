@@ -360,7 +360,7 @@ The server also sends short pixel-art rules as MCP `instructions` when a client 
 
 | Tool | Description |
 |------|-------------|
-| `run_lua_script` | Execute arbitrary Aseprite Lua ([API docs](https://www.aseprite.org/api/)) in batch mode. The last resort, for what no dedicated tool covers: one script can batch many operations into a single Aseprite launch. Remember to `spr:saveAs(spr.filename)` and `print()` your results. ⚠️ Runs unrestricted code on the host — only pass scripts you trust. |
+| `run_lua_script` | Execute arbitrary Aseprite Lua ([API docs](https://www.aseprite.org/api/)) in batch mode. The last resort, for what no dedicated tool covers: one script can batch many operations into a single Aseprite launch. Remember to `spr:saveAs(spr.filename)` and `print()` your results. ⚠️ Runs unrestricted code on the host, outside the allowed folders, so it is disabled unless `ASEPRITE_ENABLE_LUA=1`. |
 
 ## Recommended Workflow for LLMs
 
@@ -416,6 +416,16 @@ If installed, the binary will be at `/opt/steamapps/common/Aseprite/aseprite` an
 - Aseprite (set `ASEPRITE_PATH` in `.env` if it is not on your PATH)
 
 An Aseprite run that takes longer than 60 seconds is stopped and reported as an error. Set `ASEPRITE_TIMEOUT_SECONDS` in `.env` to change that limit.
+
+### Allowed folders
+
+The tools read and write files only inside the folders listed in `ASEPRITE_ALLOWED_DIRS` (separated by `:`, or `;` on Windows). Without it, only `~/aseprite-work` is allowed. A path outside these folders, including one that escapes through `..` or a symlink, is refused before Aseprite starts. This covers every file argument: sprites, exports, imported images, spritesheet data, the preview server's folder and fonts given by path (fonts in `~/.aseprite-mcp/fonts` and the system font folders stay usable).
+
+```
+ASEPRITE_ALLOWED_DIRS=/Users/you/GameArt/input:/Users/you/GameArt/output
+```
+
+`run_lua_script` is disabled by default, because a Lua script can read and write any file and would bypass the allowed folders. Set `ASEPRITE_ENABLE_LUA=1` only if you trust every script the model may run.
 
 ### Installation:
 ```json
