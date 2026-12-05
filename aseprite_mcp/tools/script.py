@@ -3,6 +3,11 @@ from ..core.commands import AsepriteCommand
 from .. import mcp
 
 
+def lua_enabled() -> bool:
+    """run_lua_script runs only when ASEPRITE_ENABLE_LUA is 1, true or yes."""
+    return os.getenv("ASEPRITE_ENABLE_LUA", "").strip().lower() in ("1", "true", "yes")
+
+
 @mcp.tool()
 async def run_lua_script(script: str, filename: str = "") -> str:
     """Execute arbitrary Aseprite Lua code in batch mode (last resort).
@@ -26,12 +31,19 @@ async def run_lua_script(script: str, filename: str = "") -> str:
       coordinates by cel.position before getPixel/putPixel.
 
     WARNING: this executes unrestricted code (including io/os access)
-    on the host running Aseprite. Only pass scripts you trust.
+    on the host running Aseprite, outside ASEPRITE_ALLOWED_DIRS. It is
+    disabled unless the server runs with ASEPRITE_ENABLE_LUA=1.
 
     Args:
         script: Lua source code to execute
         filename: Optional Aseprite file to open before running
     """
+    if not lua_enabled():
+        return (
+            "run_lua_script is disabled: Lua can read and write any file, so it would "
+            "bypass ASEPRITE_ALLOWED_DIRS. Use the dedicated tools, or start the server "
+            "with ASEPRITE_ENABLE_LUA=1 if you trust every script it will run."
+        )
     if not script.strip():
         return "Script cannot be empty"
     if filename and not os.path.exists(filename):

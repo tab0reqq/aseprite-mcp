@@ -51,6 +51,8 @@ from dataclasses import dataclass, field
 
 from PIL import Image, ImageDraw, ImageFont
 
+from .paths import check_path
+
 FONT_DIR = os.path.expanduser("~/.aseprite-mcp/fonts")
 
 _SYSTEM_FONT_DIRS = (
@@ -359,6 +361,10 @@ def load_font(spec: str) -> BitmapFont | TrueTypeFont:
 
     if os.path.sep in spec or spec.lower().endswith(_TTF_EXT):
         expanded = os.path.expanduser(spec)
+        # A font given by path must sit in an allowed folder or a font folder.
+        err = check_path(expanded, extra_roots=(FONT_DIR, *_SYSTEM_FONT_DIRS))
+        if err:
+            raise FontError(err)
         if os.path.isdir(expanded) and os.path.exists(os.path.join(expanded, "font.json")):
             path, kind = expanded, "bitmap"
         elif os.path.isfile(expanded):

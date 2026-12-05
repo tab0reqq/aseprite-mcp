@@ -17,10 +17,13 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+BASE = "/tmp/ase-pytest"
+
+# The tools only touch files inside ASEPRITE_ALLOWED_DIRS; the tests work in BASE.
+os.environ["ASEPRITE_ALLOWED_DIRS"] = BASE
+
 import aseprite_mcp.tools  # noqa: F401  (registers all tools)
 from aseprite_mcp.tools import canvas, drawing
-
-BASE = "/tmp/ase-pytest"
 
 
 def run(coro):

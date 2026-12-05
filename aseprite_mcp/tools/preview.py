@@ -45,7 +45,8 @@ async def start_preview_server(directory: str, port: int = 8000) -> str:
             pass
         os.remove(pid_file)
 
-    args = [sys.executable, "-m", "http.server", str(port), "--directory", directory]
+    # Bind to loopback: the default (all interfaces) would publish the folder to the network.
+    args = [sys.executable, "-m", "http.server", str(port), "--bind", "127.0.0.1", "--directory", directory]
     popen_kwargs = {"cwd": directory, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
     if os.name == "nt":
         popen_kwargs["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS
